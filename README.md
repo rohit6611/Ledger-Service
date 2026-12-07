@@ -25,6 +25,7 @@ This starts PostgreSQL and the application together. The API will be available a
 mvn clean package -DskipTests
 java -jar target/ledger-service-1.0.0.jar
 ```
+The API will be available at http://localhost:8080
 
 ### How to Run Tests
 ```bash
