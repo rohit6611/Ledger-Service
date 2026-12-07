@@ -1,0 +1,270 @@
+{
+	"info": {
+		"name": "Ledger Service API",
+		"description": "Multi-Tenant Accounting Ledger Service — All endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "tenantId",
+			"value": "acme-corp",
+			"type": "string"
+		},
+		{
+			"key": "webhookSecret",
+			"value": "my-super-secret-key",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Part 1 — Ledger API",
+			"item": [
+				{
+					"name": "1. Create Journal Entry",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Tenant-Id",
+								"value": "{{tenantId}}"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"entryDate\": \"2026-09-15\",\n  \"description\": \"Customer payment received\",\n  \"lines\": [\n    {\n      \"accountCode\": \"1000-BANK\",\n      \"amount\": \"10000.00\",\n      \"direction\": \"DEBIT\"\n    },\n    {\n      \"accountCode\": \"4000-SALES\",\n      \"amount\": \"10000.00\",\n      \"direction\": \"CREDIT\"\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/journal-entries",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "journal-entries"]
+						},
+						"description": "Creates a new journal entry. Debits must equal credits. The Idempotency-Key header prevents duplicate entries on retries."
+					},
+					"response": []
+				},
+				{
+					"name": "1b. Create Entry — Unbalanced (400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Tenant-Id",
+								"value": "{{tenantId}}"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"entryDate\": \"2026-09-15\",\n  \"description\": \"This will fail — debits != credits\",\n  \"lines\": [\n    {\n      \"accountCode\": \"1000-BANK\",\n      \"amount\": \"10000.00\",\n      \"direction\": \"DEBIT\"\n    },\n    {\n      \"accountCode\": \"4000-SALES\",\n      \"amount\": \"5000.00\",\n      \"direction\": \"CREDIT\"\n    }\n  ]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/journal-entries",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "journal-entries"]
+						},
+						"description": "Demonstrates that an unbalanced entry (debits != credits) is rejected with 400 Bad Request."
+					},
+					"response": []
+				},
+				{
+					"name": "2. List Journal Entries",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Tenant-Id",
+								"value": "{{tenantId}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/journal-entries?page=0&size=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "journal-entries"],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "size",
+									"value": "20"
+								},
+								{
+									"key": "from",
+									"value": "2026-09-01",
+									"disabled": true
+								},
+								{
+									"key": "to",
+									"value": "2026-09-30",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Lists all journal entries for the tenant. Supports pagination (page, size) and optional date filtering (from, to). Enable the from/to params to filter by date range."
+					},
+					"response": []
+				},
+				{
+					"name": "3. Get Single Entry",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Tenant-Id",
+								"value": "{{tenantId}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/journal-entries/1",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "journal-entries", "1"]
+						},
+						"description": "Gets a single journal entry by ID. Returns 404 if the entry does not exist or belongs to a different tenant."
+					},
+					"response": []
+				},
+				{
+					"name": "4. Reverse an Entry",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Tenant-Id",
+								"value": "{{tenantId}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/journal-entries/1/reverse",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "journal-entries", "1", "reverse"]
+						},
+						"description": "Reverses a journal entry by creating a new entry with debits and credits swapped. Returns 409 if the entry was already reversed."
+					},
+					"response": []
+				},
+				{
+					"name": "5. Get Account Balance",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Tenant-Id",
+								"value": "{{tenantId}}"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/accounts/1000-BANK/balance",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "accounts", "1000-BANK", "balance"],
+							"query": [
+								{
+									"key": "asOf",
+									"value": "2026-09-30",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Returns the balance (total debits - total credits) for the given account. Enable the asOf param to get the balance as of a specific date."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Part 2 — Webhook",
+			"item": [
+				{
+					"name": "6. Payment Webhook",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Compute HMAC-SHA256 signature on the raw request body",
+									"const secret = pm.collectionVariables.get('webhookSecret');",
+									"const body = pm.request.body.raw;",
+									"const hash = CryptoJS.HmacSHA256(body, secret).toString(CryptoJS.enc.Hex);",
+									"pm.variables.set('computedSignature', 'sha256=' + hash);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Signature",
+								"value": "{{computedSignature}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"eventId\": \"evt_9f2b7c41\",\n  \"tenantId\": \"acme-corp\",\n  \"amount\": \"2500.00\",\n  \"currency\": \"INR\",\n  \"settledAt\": \"2026-09-15T10:32:00Z\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/webhooks/payments",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "webhooks", "payments"]
+						},
+						"description": "Simulates a payment webhook from the payment provider. The pre-request script automatically computes the HMAC-SHA256 signature using the webhookSecret variable. Change the eventId for each call to avoid duplicate rejection."
+					},
+					"response": []
+				},
+				{
+					"name": "6b. Webhook — Invalid Signature (401)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Signature",
+								"value": "sha256=invalid_signature_here"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"eventId\": \"evt_fake_attempt\",\n  \"tenantId\": \"acme-corp\",\n  \"amount\": \"2500.00\",\n  \"currency\": \"INR\",\n  \"settledAt\": \"2026-09-15T10:32:00Z\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/webhooks/payments",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "v1", "webhooks", "payments"]
+						},
+						"description": "Demonstrates that a request with an invalid HMAC signature is rejected with 401 Unauthorized."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
