@@ -50,6 +50,8 @@ Tests use H2 in-memory database — no PostgreSQL needed.
 
 ## API Endpoints
 
+You can also refer postman collection present in the project structure.
+
 ### Part 1 — Ledger API
 
 #### 1. Create a Journal Entry
