@@ -15,7 +15,7 @@ A Spring Boot backend service that provides double-entry accounting (journal ent
 ```bash
 docker compose up
 ```
-This starts PostgreSQL and the application together. The API will be available at `http://localhost:8080`.
+This starts PostgreSQL and the application together. The API will be available at `http://localhost:8081`.
 
 ### Option 2: Manual Setup
 1. Start PostgreSQL and create a database called `ledger`
